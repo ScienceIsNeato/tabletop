@@ -1,0 +1,283 @@
+/* What every game's page shares: the screens (setup, game), the top bar, the window onto the table that
+   kit/panzoom.js pans and zooms, dialogs and the toast line. A game themes it by setting the variables in
+   :root from its own stylesheet, loaded after this one. */
+:root {
+  --bg: #efe5d3;
+  --panel: #fffaf1;
+  --ink: #2b2420;
+  --muted: #7a6f66;
+  --line: #e2d5bf;
+  --accent: #2f6f5e;
+  --accent-ink: #ffffff;
+  --table-1: #3b7363;
+  --table-2: #234a40;
+  --side-width: 340px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.4 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 0.4em;
+}
+h4 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.hidden {
+  display: none !important;
+}
+.muted {
+  color: var(--muted);
+}
+.spacer {
+  flex: 1;
+}
+
+/* ---------- setup ---------- */
+.screen {
+  min-height: 100%;
+}
+#setup {
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}
+.setup-card {
+  width: min(760px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 28px 32px;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.18);
+}
+.setup-card h1 {
+  font-size: 44px;
+  line-height: 1.05;
+}
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.lede {
+  margin: 0 0 18px;
+  font-size: 16px;
+}
+.field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.field select,
+.field input {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+.player-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-top: 10px;
+}
+.player-row .dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-bottom: 8px;
+}
+details.house {
+  margin-top: 18px;
+}
+details.house summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.rule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+button.primary,
+button.secondary {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  font-weight: 600;
+}
+button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+button.secondary {
+  background: transparent;
+}
+
+/* ---------- the game screen ---------- */
+#game {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.topbar .brand {
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.topbar button,
+.topbar select {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.topbar label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.autoplay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+/* The window onto the table. kit/panzoom.js transforms .table-world inside it. */
+.table-view {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, var(--table-1), var(--table-2));
+  cursor: grab;
+}
+.table-view.panning {
+  cursor: grabbing;
+}
+.table-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+#side {
+  width: var(--side-width);
+  flex: none;
+  overflow-y: auto;
+  padding: 14px;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+
+/* ---------- dialogs and the toast ---------- */
+dialog {
+  width: min(720px, 92vw);
+  max-height: 86vh;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px 26px;
+  background: var(--panel);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 20px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #111;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  z-index: 50;
+}
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 900px) {
+  #game {
+    height: auto;
+  }
+  .table {
+    flex-direction: column;
+  }
+  .table-view {
+    overflow: auto;
+    min-height: 60vh;
+  }
+  .table-world {
+    position: static;
+  }
+  #side {
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}

@@ -3,7 +3,7 @@
 // every script in the page's own order, through require so their coverage counts.
 'use strict';
 const fs = require('fs');
-const path = require('path');
+const { fileURLToPath, pathToFileURL } = require('url');
 
 // What jsdom doesn't do. Animations finish at once; dialogs just open and close.
 function standIns(window) {
@@ -23,29 +23,29 @@ function standIns(window) {
   };
 }
 
-// The page's <script> tags, in order (read from index.html, so the list can't drift from it), as files.
-function scripts(gameDir) {
-  const html = fs.readFileSync(path.join(gameDir, 'index.html'), 'utf8');
-  return [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => path.join(gameDir, m[1]));
+// The files behind the page's <script> tags, in order (read from index.html, so the list can't drift from
+// it). Each src is an address relative to the page, as a browser reads it.
+function scripts(page, html) {
+  return [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => fileURLToPath(new URL(m[1], page)));
 }
 
-// A fresh page for the game in gameDir: optionally with a saved game in storage (under saveKey) and a query
-// string, then every script loaded.
-function loadPage(gameDir, { saveKey = '', save = null, search = '' } = {}) {
+// A fresh page from a game's index.html (its full path): optionally with a saved game in storage (under
+// saveKey) and a query string, then every script loaded.
+function loadPage(indexFile, { saveKey = '', save = null, search = '' } = {}) {
   jest.resetModules();
   window.history.replaceState(null, '', `/${search}`);
   window.localStorage.clear();
   if (save) window.localStorage.setItem(saveKey, JSON.stringify(save));
-  const html = fs.readFileSync(path.join(gameDir, 'index.html'), 'utf8');
+  const html = fs.readFileSync(indexFile, 'utf8');
   document.body.innerHTML = html
     .slice(html.indexOf('<body>') + 6, html.indexOf('</body>'))
     .replace(/<script[\s\S]*?<\/script>/g, '');
   standIns(window);
-  for (const file of scripts(gameDir)) require(file);
+  for (const file of scripts(pathToFileURL(indexFile), html)) require(file);
 }
 
 const $ = (q) => document.querySelector(q);
 const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 const stored = (key) => JSON.parse(window.localStorage.getItem(key) || 'null');
 
-module.exports = { loadPage, scripts, $, click, stored };
+module.exports = { loadPage, $, click, stored };
