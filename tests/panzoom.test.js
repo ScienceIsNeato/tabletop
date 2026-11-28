@@ -26,7 +26,9 @@ afterEach(() => jest.useRealTimers());
 test('the transform is the pan and zoom, with the tilt first when the table leans', () => {
   const view = { clientWidth: 800, clientHeight: 600 };
   expect(PZ.tableTransform(view, { z: 1, x: 0, y: 0, tilt: 0 }, false)).toBe('');
-  expect(PZ.tableTransform(view, { z: 2, x: 10, y: 20, tilt: 0 }, false)).toBe('translate(10px, 20px) scale(2)');
+  expect(PZ.tableTransform(view, { z: 2, x: 10, y: 20, tilt: 0 }, false)).toBe(
+    'translate(10px, 20px) scale3d(2, 2, 2)',
+  );
   const tilted = PZ.tableTransform(view, { z: 1, x: 0, y: 0, tilt: 30 }, false);
   expect(tilted).toContain('rotateX(30deg)');
   expect(tilted).toContain('translate(400px, 300px)');
@@ -49,7 +51,7 @@ test('the wheel zooms the table', () => {
   const { view, world, pz } = table();
   view.dispatchEvent(new window.WheelEvent('wheel', { deltaY: -300, clientX: 50, clientY: 50, cancelable: true }));
   expect(pz.view().z).toBeGreaterThan(1);
-  expect(world.style.transform).toContain('scale(');
+  expect(world.style.transform).toContain('scale3d(');
   expect(world.style.willChange).toBe('transform');
   jest.advanceTimersByTime(300);
   expect(world.style.willChange).toBe('');
@@ -84,7 +86,7 @@ test('Fit puts a table bigger than the window back in view, centred', () => {
   Object.defineProperty(world, 'scrollHeight', { value: 500 });
   pz.reset();
   expect(pz.view()).toMatchObject({ z: 0.5, x: 0, y: 125 });
-  expect(world.style.transform).toBe('translate(0px, 125px) scale(0.5)');
+  expect(world.style.transform).toBe('translate(0px, 125px) scale3d(0.5, 0.5, 0.5)');
 });
 
 test('the table leans back, and straightens with the window', () => {

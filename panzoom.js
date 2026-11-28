@@ -17,7 +17,8 @@
         `translate(${cx}px, ${cy}px) perspective(${innerHeight * 2.2}px) rotateX(${v.tilt}deg) translate(${-cx}px, ${-cy}px)`,
       );
     }
-    if (v.z !== 1 || v.x || v.y) parts.push(`translate(${v.x}px, ${v.y}px) scale(${v.z})`);
+    // scale3d, not scale: a table's edges stand in depth, and a 2D scale would leave them full thickness.
+    if (v.z !== 1 || v.x || v.y) parts.push(`translate(${v.x}px, ${v.y}px) scale3d(${v.z}, ${v.z}, ${v.z})`);
     return parts.join(' ');
   }
   // Zooms by a wheel step toward the pointer, so what's under it stays under it.
@@ -32,8 +33,10 @@
     v.z = z;
   }
 
-  // view: the fixed window; world: the table inside it, which gets the transform.
-  function panZoom(view, world) {
+  // view: the fixed window; world: the table inside it, which gets the transform. apart: a selector for
+  // what lies under the pieces (the table's own slab, bigger than any layout on it), left out when the view
+  // is fitted to what is on the table.
+  function panZoom(view, world, { apart = null } = {}) {
     const v = { z: 1, x: 0, y: 0, tilt: 0 };
     const small = () => matchMedia('(max-width: 900px)').matches;
     const apply = () => (world.style.transform = tableTransform(view, v, small()));
@@ -100,8 +103,11 @@
         world.style.transform = '';
         const vw = view.clientWidth;
         const vh = view.clientHeight;
+        const under = apart ? [...world.querySelectorAll(apart)] : [];
+        under.forEach((el) => (el.hidden = true));
         const ww = world.scrollWidth;
         const wh = world.scrollHeight;
+        under.forEach((el) => (el.hidden = false));
         v.z = small() || !ww || !wh ? 1 : Math.min(1, vw / ww, vh / wh);
         v.x = v.z < 1 ? (vw - ww * v.z) / 2 : 0;
         v.y = v.z < 1 ? (vh - wh * v.z) / 2 : 0;
