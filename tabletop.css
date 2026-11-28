@@ -201,6 +201,58 @@
   gap: 14px;
 }
 
+/* A game whose communal pieces always lie in the corners keeps the three-by-three layout at any number of
+   seats: .tabletop[data-corners]. */
+.tabletop[data-corners] {
+  grid-template-areas: 'tl top tr' 'left dial right' 'bl bottom br';
+}
+
+/* The tilt dial (kit/tilt.js): pinned to the view's top-left corner, outside the part that pans and zooms. */
+.tilt-control {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: #f8efe2;
+  background: rgba(30, 20, 10, 0.72);
+  font-size: 13px;
+  cursor: default;
+  user-select: none;
+}
+.tilt-control svg {
+  width: 24px;
+  height: 16px;
+  overflow: visible;
+}
+.tilt-control svg path {
+  fill: none;
+  stroke: #f8efe2;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.tilt-control .tilt-eye {
+  opacity: 0.35;
+}
+.tilt-control .tilt-top {
+  transform-origin: 6px 13px;
+  transform: rotate(calc(-1 * var(--tilt, 0deg)));
+}
+.tilt-control input {
+  width: 110px;
+  accent-color: #e8b04a;
+  cursor: pointer;
+}
+.tilt-control output {
+  min-width: 2.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A phone-sized screen: no pan, zoom or tilt. The board comes first, then each seat, down the page. */
 @media (max-width: 900px) {
   .seat {
