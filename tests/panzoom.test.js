@@ -108,3 +108,20 @@ test('on a phone-sized screen the page scrolls as usual', () => {
   pz.reset();
   expect(pz.view()).toMatchObject({ z: 1, x: 0, y: 0 });
 });
+
+test('focus brings one piece up close, in the middle of the window, and does nothing for a piece with no size', () => {
+  document.body.innerHTML = '<div id="v"><div id="w"><div id="piece"></div><div id="none"></div></div></div>';
+  const [view, world, piece] = ['v', 'w', 'piece'].map((id) => document.getElementById(id));
+  Object.defineProperties(view, { clientWidth: { value: 1000 }, clientHeight: { value: 500 } });
+  view.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 });
+  // A piece 200 x 100 lying at (300, 400) on the table.
+  piece.getBoundingClientRect = () => ({ left: 300, top: 400, width: 200, height: 100 });
+  const pz = PZ.panZoom(view, world);
+  pz.focus(piece, 0.8);
+  // It fills 0.8 of the window (four times its size), centred: (500 - 400 * 4, 250 - 450 * 4).
+  expect(pz.view()).toMatchObject({ z: 4, x: -1100, y: -1550 });
+  const before = pz.view();
+  pz.focus(document.getElementById('none'));
+  pz.focus(null);
+  expect(pz.view()).toEqual(before);
+});

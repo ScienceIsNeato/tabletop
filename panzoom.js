@@ -33,6 +33,20 @@
     v.z = z;
   }
 
+  // Sets the pan and zoom so that a piece (r: where it is on screen now, with the table flat) fills this
+  // share of the window, in the middle. False, changing nothing, for a piece with no size.
+  function closeUp(view, v, r, fill) {
+    if (!r.width || !r.height) return false;
+    const at = view.getBoundingClientRect();
+    const x = (r.left - at.left - v.x) / v.z;
+    const y = (r.top - at.top - v.y) / v.z;
+    const [w, h] = [r.width / v.z, r.height / v.z];
+    v.z = Math.min(4, fill * Math.min(view.clientWidth / w, view.clientHeight / h));
+    v.x = (view.clientWidth - w * v.z) / 2 - x * v.z;
+    v.y = (view.clientHeight - h * v.z) / 2 - y * v.z;
+    return true;
+  }
+
   // view: the fixed window; world: the table inside it, which gets the transform. apart: a selector for
   // what lies under the pieces (the table's own slab, bigger than any layout on it), left out when the view
   // is fitted to what is on the table.
@@ -111,6 +125,14 @@
         v.z = small() || !ww || !wh ? 1 : Math.min(1, vw / ww, vh / wh);
         v.x = v.z < 1 ? (vw - ww * v.z) / 2 : 0;
         v.y = v.z < 1 ? (vh - wh * v.z) / 2 : 0;
+        apply();
+      },
+      // Brings one piece on the table up close: it fills this share of the window, in the middle. (Measured
+      // with the table laid flat for a moment, so the lean doesn't skew where the piece is.)
+      focus(el, fill = 0.9) {
+        if (small() || !el) return;
+        world.style.transform = tableTransform(view, { ...v, tilt: 0 }, false);
+        if (closeUp(view, v, el.getBoundingClientRect(), fill)) moving();
         apply();
       },
       // Leans the table back by this many degrees (0 lays it flat).
