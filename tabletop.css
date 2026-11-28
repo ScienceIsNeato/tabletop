@@ -1,0 +1,235 @@
+/* The shared tabletop: a wooden table standing in a plain room, leaning back as the tilt dial is turned, with
+   the game's board in the middle (.dial), a seat on each side and the communal pieces in the corners. Every
+   size is in real millimetres, at the scale the game sets (--mm: CSS pixels to the millimetre).
+
+   A game loads this before its own stylesheet and sets, on :root:
+     --mm            one millimetre of the real game, in CSS pixels (2.4px)
+     --table-w, --table-h   the table top, in millimetres (default 1690 x 1800)
+   and, on .tabletop (usually from the script that draws its board):
+     --board         the board's width in pixels; --dial-h its height, when it is not square.
+   The markup: .table-view > .tilt-frame > .tabletop[data-players] > .slot[data-slot=tl|top|tr|left|right|
+   bl|bottom|br] and .dial (holding .slab and the board). kit/panzoom.js pans, zooms and tilts .tabletop. */
+/* ---------- the tabletop: the board in the middle, a mat at each seat, communal pieces in the gaps ---------- */
+.tabletop {
+  /* The board is drawn at a fixed scale (the board script sets --board from its size) so a disc on it is
+     exactly as big as a disc in the supply. It's much bigger than the mats around it; the table view
+     shrinks the whole table to fit the window, and you zoom in to play. */
+  --dial: var(--board, 1940px);
+  display: grid;
+  /* The side columns are always as wide as whatever stands in them (a seat's mat, hand and cheat card, the
+     side boards), never under the board: the table is wider than the window anyway, so there's never spare
+     room for a column to grow into. */
+  grid-template-columns: max-content var(--dial) max-content;
+  /* The middle row grows if the piles beside the board ever stand taller than it, rather than spilling. */
+  grid-template-rows: auto minmax(var(--dial-h, var(--dial)), auto) auto;
+  grid-template-areas: 'tl top tr' 'left dial right' 'bl bottom br';
+  gap: 14px;
+  padding: 16px;
+  height: 100%;
+  align-content: safe center;
+  justify-content: safe center;
+  transform-origin: 0 0;
+}
+.table-view {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  /* A white room; the table (.slab) stands in it. */
+  background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #f1efea 70%, #e4e1da 100%);
+}
+.table-view.panning {
+  cursor: grabbing;
+  user-select: none;
+}
+/* The tilt dial leans the whole table back (board, mats, decks, cards) about the middle of the view, as if
+   seen from a couple of window-heights away. The table itself leans in the same transform as its pan and
+   zoom (src/table.js): kept apart, the browser draws a zoomed-in table at its unzoomed resolution once it's
+   tilted, and stretches it blurry. The cloth leans here, to match, reaching past the view's edges so the far
+   corners never show bare. */
+.tilt-frame {
+  position: absolute;
+  inset: 0;
+}
+.tilt-frame::before {
+  content: '';
+  position: absolute;
+  inset: -60% -30%;
+  /* The room's floor, leaning with the table. */
+  background: radial-gradient(ellipse at 50% 55%, #fbfaf7 0%, #eeebe5 60%, #dedad2 100%);
+  pointer-events: none;
+  transform: perspective(calc(100vh * 2.2)) rotateX(var(--tilt, 0deg));
+  transform-origin: 50% 50%;
+}
+.tilt-frame > .tabletop {
+  position: relative;
+}
+/* With 2-3 players the corners are free, so the top and bottom mats run the full width of the table. */
+.tabletop:not([data-players='4']) {
+  grid-template-areas: 'top top top' 'left dial right' 'bottom bottom bottom';
+}
+.slot {
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.slot:empty {
+  display: none;
+}
+/* With three seats every communal piece lies along the top edge, which runs the table's full width: side by
+   side, not stacked into a tower above the board. */
+.tabletop[data-players='3'] [data-slot='top'] {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 24px;
+}
+[data-slot='tl'] {
+  grid-area: tl;
+}
+[data-slot='top'] {
+  grid-area: top;
+}
+[data-slot='tr'] {
+  grid-area: tr;
+}
+[data-slot='left'] {
+  grid-area: left;
+}
+[data-slot='right'] {
+  grid-area: right;
+}
+[data-slot='bl'] {
+  grid-area: bl;
+}
+[data-slot='bottom'] {
+  grid-area: bottom;
+}
+[data-slot='br'] {
+  grid-area: br;
+}
+.dial {
+  grid-area: dial;
+  position: relative;
+  width: var(--dial);
+  height: var(--dial-h, var(--dial));
+  align-self: center;
+}
+/* The table: a plain light oak top (art/table.jpg, beside this sheet), big enough for four seats round the board,
+   55 mm thick, with plain wood edges. It's real 3D, under everything on it: tilt the view and the near edge
+   stands up and the room shows past the far one. (The coffee-table look from tools/build_table.py,
+   art/board/coffee_table.jpg and table_edge*.jpg, was too busy under the board.) */
+.tabletop,
+.dial {
+  transform-style: preserve-3d;
+}
+.slab {
+  --tw: calc(var(--table-w, 1690) * var(--mm));
+  --th: calc(var(--table-h, 1800) * var(--mm));
+  --tt: calc(55 * var(--mm));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(-1px);
+  pointer-events: none;
+}
+.slab > i {
+  position: absolute;
+  display: block;
+}
+.slab-top {
+  left: calc(var(--tw) / -2);
+  top: calc(var(--th) / -2);
+  width: var(--tw);
+  height: var(--th);
+  border-radius: calc(14 * var(--mm));
+  /* One tile of the oak is about 600 mm of table. */
+  background: #c9a271 url('art/table.jpg?v=3') center / calc(600 * var(--mm)) repeat;
+  box-shadow:
+    0 0 0 calc(1.5 * var(--mm)) rgba(70, 40, 15, 0.6),
+    0 calc(30 * var(--mm)) calc(140 * var(--mm)) rgba(40, 30, 20, 0.35);
+}
+/* The long sides hang from the top's near and far edges; the ends from its left and right ones. */
+.slab-side {
+  left: calc(var(--tw) / -2 + 14 * var(--mm));
+  width: calc(var(--tw) - 28 * var(--mm));
+  height: var(--tt);
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+  background:
+    linear-gradient(rgba(70, 40, 15, 0.28), rgba(70, 40, 15, 0.45)),
+    #b48a5a url('art/table.jpg?v=3') 0 0 / calc(600 * var(--mm)) repeat;
+}
+.slab-side.front {
+  top: calc(var(--th) / 2);
+}
+.slab-side.back {
+  top: calc(var(--th) / -2);
+}
+.slab-end {
+  top: calc(var(--th) / -2 + 14 * var(--mm));
+  height: calc(var(--th) - 28 * var(--mm));
+  width: var(--tt);
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  background:
+    linear-gradient(90deg, rgba(70, 40, 15, 0.28), rgba(70, 40, 15, 0.45)),
+    #b48a5a url('art/table.jpg?v=3') 0 0 / calc(600 * var(--mm)) repeat;
+}
+.slab-end.left {
+  left: calc(var(--tw) / -2);
+}
+.slab-end.right {
+  left: calc(var(--tw) / 2);
+}
+/* A seat: the mat, with the player's hand and the cheat-sheet card lying to its right. */
+.seat {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  justify-content: center;
+}
+.seat-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* A phone-sized screen: no pan, zoom or tilt. The board comes first, then each seat, down the page. */
+@media (max-width: 900px) {
+  .seat {
+    flex-wrap: wrap;
+  }
+  .table-view {
+    overflow: visible;
+    cursor: auto;
+  }
+  .tilt-frame {
+    position: static;
+  }
+  .tilt-frame::before {
+    display: none;
+  }
+  .tabletop {
+    height: auto;
+  }
+  /* Both selectors: the 2-3 player areas above (.tabletop:not([data-players='4'])) outrank a plain
+     .tabletop, and left in force they'd set three columns again and lay the page out wider than the phone. */
+  .tabletop,
+  .tabletop:not([data-players='4']) {
+    --dial: calc(100vw - 32px);
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-template-areas: 'dial' 'bottom' 'top' 'left' 'right' 'tl' 'tr' 'bl' 'br';
+  }
+  .dial {
+    height: auto;
+    aspect-ratio: var(--dial-ratio, 1);
+  }
+}
