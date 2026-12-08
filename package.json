@@ -1,0 +1,25 @@
+{
+  "name": "tabletop",
+  "version": "1.0.0",
+  "description": "The virtual tabletop board-game prototypes stand on: a wooden table in real millimetres, pan, zoom and tilt, seeded dice, a bot runner, autosave and undo, and a page loader for tests.",
+  "license": "UNLICENSED",
+  "repository": "github:ScienceIsNeato/tabletop",
+  "files": [
+    "*.js",
+    "*.css",
+    "art/",
+    "testing/"
+  ],
+  "scripts": {
+    "test": "jest --coverage",
+    "lint": "eslint . && prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "jest": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
+    "prettier": "3.10.1"
+  }
+}
