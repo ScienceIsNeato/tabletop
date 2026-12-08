@@ -125,3 +125,63 @@ test('focus brings one piece up close, in the middle of the window, and does not
   pz.focus(null);
   expect(pz.view()).toEqual(before);
 });
+
+// A game that takes touch: one finger drags the table and two pinch it, a phone's included.
+function touchTable() {
+  document.body.innerHTML = '<div id="view"><div id="world"><div class="dial"></div></div></div>';
+  window.matchMedia = () => ({ matches: small });
+  const view = document.querySelector('#view');
+  const world = document.querySelector('#world');
+  view.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 });
+  return { view, world, pz: PZ.panZoom(view, world, { touch: true }) };
+}
+const finger = (type, id, x, y) => {
+  const e = mouse(type, x, y);
+  Object.defineProperties(e, { pointerId: { value: id }, pointerType: { value: 'touch' } });
+  return e;
+};
+
+test('with touch, a finger drags the table on a phone-sized screen too', () => {
+  small = true;
+  const { view, pz } = touchTable();
+  view.dispatchEvent(finger('pointerdown', 1, 10, 10));
+  window.dispatchEvent(finger('pointermove', 1, 60, 40));
+  window.dispatchEvent(finger('pointerup', 1, 60, 40));
+  expect(pz.view()).toMatchObject({ z: 1, x: 50, y: 30 });
+});
+
+test('two fingers pinch: the table zooms by how far they spread, the point between them staying put', () => {
+  small = true;
+  const { view, pz } = touchTable();
+  view.dispatchEvent(finger('pointerdown', 1, 100, 200));
+  view.dispatchEvent(finger('pointerdown', 2, 300, 200));
+  // Twice as far apart, about the same middle (200, 200): twice the size, that point where it was.
+  window.dispatchEvent(finger('pointermove', 1, 0, 200));
+  window.dispatchEvent(finger('pointermove', 2, 400, 200));
+  expect(pz.view()).toMatchObject({ z: 2, x: -200, y: -200 });
+  // One finger lifts: the other carries on dragging, from where it is.
+  window.dispatchEvent(finger('pointerup', 2, 400, 200));
+  window.dispatchEvent(finger('pointermove', 1, 10, 210));
+  expect(pz.view()).toMatchObject({ z: 2, x: -190, y: -190 });
+  window.dispatchEvent(finger('pointerup', 1, 10, 210));
+  // A tap after all that still lands: the swallowed click is only the one a drag ends in.
+  let tapped = false;
+  view.addEventListener('click', () => (tapped = true));
+  view.dispatchEvent(finger('pointerdown', 3, 50, 50));
+  window.dispatchEvent(finger('pointerup', 3, 50, 50));
+  view.dispatchEvent(mouse('click', 50, 50));
+  expect(tapped).toBe(true);
+});
+
+test("a game's own phone test decides what's a phone, and a phone's table opens on its home piece", () => {
+  document.body.innerHTML = '<div id="v"><div id="w"><div class="dial"></div></div></div>';
+  const [view, world] = ['v', 'w'].map((id) => document.getElementById(id));
+  window.matchMedia = () => ({ matches: false }); // wider than the kit's 900px...
+  Object.defineProperties(view, { clientWidth: { value: 400 }, clientHeight: { value: 400 } });
+  view.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 });
+  // ...but the game says phone: the board, 100 x 100 at (50, 50), fills the window.
+  world.querySelector('.dial').getBoundingClientRect = () => ({ left: 50, top: 50, width: 100, height: 100 });
+  const pz = PZ.panZoom(view, world, { touch: true, home: '.dial', phone: () => true });
+  pz.reset();
+  expect(pz.view()).toMatchObject({ z: 4, x: -200, y: -200 });
+});
